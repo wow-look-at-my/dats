@@ -1,3 +1,5 @@
+// update.go holds registerUpdateFlag.
+
 package cmd
 
 // The --update flag: rewrite snapshot golden files.

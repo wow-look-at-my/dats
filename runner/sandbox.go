@@ -1,3 +1,5 @@
+// sandbox.go holds SandboxConfig.
+
 package runner
 
 // Sandboxed command execution.

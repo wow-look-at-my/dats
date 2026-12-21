@@ -1,5 +1,7 @@
 //go:build unix
 
+// exec_unix.go holds killProcessGroup.
+
 package runner
 
 import (

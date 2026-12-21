@@ -1,3 +1,5 @@
+// report.go holds registerReportFlags.
+
 package cmd
 
 // The --report-junit/--report-json flags: machine-readable report files.

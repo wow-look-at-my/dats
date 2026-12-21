@@ -1,3 +1,5 @@
+// sandbox.go holds SandboxSpec.
+
 package schema
 
 import (

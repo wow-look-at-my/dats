@@ -1,3 +1,5 @@
+// files.go holds slots.
+
 package runner
 
 import (

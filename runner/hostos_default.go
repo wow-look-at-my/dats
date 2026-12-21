@@ -1,5 +1,7 @@
 //go:build !cosmo
 
+// hostos_default.go holds detectHostOS.
+
 package runner
 
 import "runtime"

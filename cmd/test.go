@@ -1,3 +1,5 @@
+// test.go holds errTestsFailed.
+
 package cmd
 
 import (

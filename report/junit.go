@@ -1,3 +1,5 @@
+// junit.go holds seconds.
+
 package report
 
 import (

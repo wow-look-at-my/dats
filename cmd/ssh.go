@@ -1,3 +1,5 @@
+// ssh.go holds registerSSHFlag.
+
 package cmd
 
 // The --ssh flag: run this run's commands on another machine.

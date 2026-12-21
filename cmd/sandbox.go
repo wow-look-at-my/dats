@@ -1,6 +1,8 @@
+// sandbox.go holds registerSandboxFlags.
+
 package cmd
 
-// The sandbox flags: --sandbox, --no-sandbox, and --sandbox-image.
+// The sandbox flags.
 
 import (
 	"fmt"

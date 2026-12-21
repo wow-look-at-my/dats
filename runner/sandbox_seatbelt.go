@@ -1,3 +1,5 @@
+// sandbox_seatbelt.go holds sandboxTmpDirName.
+
 package runner
 
 // The seatbelt backend: macOS sandboxing via sandbox-exec and a generated SBPL profile.

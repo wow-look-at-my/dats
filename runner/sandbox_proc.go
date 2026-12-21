@@ -1,3 +1,5 @@
+// sandbox_proc.go holds procMode.
+
 package runner
 
 // How a bwrap sandbox gets its /proc, and the gate on the weaker shape.

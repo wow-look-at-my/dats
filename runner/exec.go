@@ -1,3 +1,5 @@
+// exec.go holds ExecResult.
+
 package runner
 
 import (

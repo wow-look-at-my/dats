@@ -1,3 +1,5 @@
+// ssh.go holds sshQuote.
+
 package runner
 
 import (

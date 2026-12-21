@@ -1,3 +1,5 @@
+// output.go holds TestResult.
+
 package runner
 
 import (

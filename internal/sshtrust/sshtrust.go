@@ -1,3 +1,5 @@
+// sshtrust.go holds formatVersion.
+
 package sshtrust
 
 import (

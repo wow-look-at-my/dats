@@ -1,3 +1,5 @@
+// syntax.go holds errSyntaxFailed.
+
 package cmd
 
 import (
