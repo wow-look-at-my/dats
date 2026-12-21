@@ -356,6 +356,54 @@ tests:
 	assert.Equal(t, 2, result.Passed, "output:\n%s", buf.String())
 }
 
+// A server that listens on a socket file needs no network, and bwrap gives it one with the network cut.
+func TestRunFileSeatbeltNetworkOffAllowsSocketFiles(t *testing.T) {
+	requireSeatbelt(t)
+
+	path := writeRunnerDats(t, `
+sandbox:
+	network: false
+
+tests:
+	- desc: a command listens on a socket file and connects to it
+	  cmd: python3 {inputs.socket.py} "$TMPDIR/s.sock"
+	  inputs:
+		files:
+			socket.py: |
+				import socket, sys
+				server = socket.socket(socket.AF_UNIX)
+				server.bind(sys.argv[1])
+				server.listen(1)
+				client = socket.socket(socket.AF_UNIX)
+				client.connect(sys.argv[1])
+				print("socket-ok")
+	  outputs:
+		stdout:
+			- socket-ok
+	- desc: the network itself stays cut
+	  cmd: python3 {inputs.tcp.py}
+	  inputs:
+		files:
+			tcp.py: |
+				import socket
+				try:
+					socket.socket(socket.AF_INET).bind(("127.0.0.1", 0))
+					print("tcp-bound")
+				except OSError:
+					print("tcp-refused")
+	  outputs:
+		stdout:
+			- tcp-refused
+`)
+	var buf bytes.Buffer
+	r := NewRunner(&buf, false, false, "")
+	r.Sandbox = NewSandboxConfig(SandboxSeatbelt, "")
+
+	result, err := r.RunFile(context.Background(), path)
+	require.Nil(t, err)
+	assert.Equal(t, 2, result.Passed, "output:\n%s", buf.String())
+}
+
 func TestRunFileSeatbeltAllowsPTY(t *testing.T) {
 	requireSeatbelt(t)
 

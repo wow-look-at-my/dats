@@ -30,7 +30,7 @@ Auto order is bwrap -> seatbelt -> docker: the native backends are platform-excl
 
 The macOS backend: `probeSeatbelt` (compiles+applies a real profile, since sandbox-exec's mere presence proves nothing) and the SBPL generator. `sandbox-exec -p <profile> bash -c cmd` (inline, no temp file).
 
-The profile is LAST-MATCH-WINS and that order is the policy: `(allow default)` -> `(deny file-write*)` -> `(allow file-write* (subpath ...))`, plus `(deny network*)` when the file cut the network. The writable device nodes a shell needs (/dev/null, /dev/fd, tty).
+The profile is LAST-MATCH-WINS and that order is the policy: `(allow default)` -> `(deny file-write*)` -> `(allow file-write* (subpath ...))`, plus `(deny network*)` when the file cut the network. Allow rules follow that deny, for a socket that is a file (`unix-socket`). A command with no network still listens on one and connects to one, as it does under bwrap. The writable device nodes a shell needs (/dev/null, /dev/fd, tty).
 
 `seatbeltWritablePaths` resolves symlinks BEFORE writing subpath rules -- macOS matches the real path. Dats' temp dirs arrive via /tmp -> /private/tmp, so an unresolved rule matches nothing and every fixture write is denied.
 

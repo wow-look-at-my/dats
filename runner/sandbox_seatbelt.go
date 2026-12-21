@@ -86,6 +86,9 @@ func seatbeltProfile(writable []string, network bool) string {
 	b.WriteString("(version 1)\n(allow default)\n(deny file-write*)\n")
 	if !network {
 		b.WriteString("(deny network*)\n")
+		// A socket that is a file is not the network: bwrap leaves it to a command with no network, and so does this.
+		b.WriteString("(allow network-bind network-inbound (local unix-socket))\n")
+		b.WriteString("(allow network-outbound (remote unix-socket))\n")
 	}
 	b.WriteString("(allow file-write*\n")
 	for _, path := range writable {
