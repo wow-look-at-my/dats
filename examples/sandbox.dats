@@ -49,21 +49,6 @@ tests:
 		stdout:
 			- scratch
 
-	# A socket that is a file is not the network. A server that listens on one
-	# starts with the network cut, on every backend: bwrap keeps the files of
-	# the temp tree. The seatbelt profile allows a socket by its path.
-	- desc: a socket file works with the network cut
-	  cmd: |
-		perl -MIO::Socket::UNIX -e '
-			my $path = shift;
-			my $server = IO::Socket::UNIX->new(Local => $path, Listen => 1) or die "listen: $!";
-			my $client = IO::Socket::UNIX->new(Peer => $path) or die "connect: $!";
-			print "socket-ok\n";
-		' "${TMPDIR:-/tmp}/dats-socket-probe"
-	  outputs:
-		stdout:
-			- socket-ok
-
 	# The working directory is bind-mounted read-only, so a plain read still
 	# works but a write to it would fail. inputs.copy is the read-write way in:
 	# it copies an existing host file into the sandbox's writable temp

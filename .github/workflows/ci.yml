@@ -157,7 +157,7 @@ jobs:
           set -euo pipefail
           cp build/dats build/dats.exe
           chmod +x build/dats.exe
-          ./build/dats.exe -v test examples/sandbox.dats
+          ./build/dats.exe -v test examples/sandbox.dats testdata/sandbox/socket-file.dats
 
   # A sandbox exercised only under privilege is not exercised.
   sandbox-unprivileged-masked:
