@@ -1,3 +1,5 @@
+// parse.go holds ParseFile.
+
 package schema
 
 import (

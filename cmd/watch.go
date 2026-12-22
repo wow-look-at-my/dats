@@ -1,3 +1,5 @@
+// watch.go holds runWatchCommand.
+
 package cmd
 
 import (

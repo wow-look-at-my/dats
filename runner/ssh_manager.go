@@ -1,3 +1,5 @@
+// ssh_manager.go holds Close.
+
 package runner
 
 import (

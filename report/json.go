@@ -1,3 +1,5 @@
+// json.go holds FormatVersion.
+
 package report
 
 import (

@@ -1,3 +1,5 @@
+// ssh.go holds SSHSpec.
+
 package schema
 
 // The file-level `ssh` key: a REQUEST, not a decision.

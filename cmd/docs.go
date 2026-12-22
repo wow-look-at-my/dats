@@ -1,3 +1,5 @@
+// docs.go holds runDocs.
+
 package cmd
 
 import (

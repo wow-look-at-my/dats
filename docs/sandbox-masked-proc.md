@@ -6,11 +6,11 @@ A container runtime masks parts of `/proc`. Inside such a container, the kernel 
 
 Docker mounts shapes over `/proc` in every container:
 
-- a size-0 tmpfs over `/proc/acpi`, `/proc/asound`, `/proc/scsi`
-- a bind of `/dev/null` over `/proc/kcore`, `/proc/keys`, `/proc/latency_stats`, `/proc/timer_list`, `/proc/sched_debug`
-- read-only self-binds of `/proc/bus`, `/proc/fs`, `/proc/irq`, `/proc/sys`, `/proc/sysrq-trigger`
+- a size-0 tmpfs
+- a bind of `/dev/null`
+- read-only self-binds
 
-When bwrap unshares a user namespace, every mount copied into the new mount namespace becomes `MNT_LOCKED`. The sandbox must not be able to reveal what they hide by unmounting them. `mount_too_revealing()` in `fs/namespace.c` then refuses a fresh procfs unless some procfs mount in that namespace is fully visible, and each of those shapes. This is on its own is enough to disqualify the container's `/proc`. bwrap reports the refusal as:
+When bwrap unshares a user namespace, every mount copied into the new mount namespace becomes `MNT_LOCKED`. The sandbox must not be able to show what they hide by unmounting them. `mount_too_revealing()` in `fs/namespace.c` then refuses a fresh procfs unless some procfs mount in that namespace is fully visible, and each of those shapes. This is on its own is enough to disqualify the container's `/proc`. bwrap reports the refusal as:
 
 ```
 bwrap: Can't mount proc on /newroot/proc: Operation not permitted
@@ -22,7 +22,7 @@ Nothing in the container can clear those mounts. Unmounting them needs `CAP_SYS_
 
 ### `subset=pid` does not help
 
-A procfs mounted `-o subset=pid` is a "restricted variant", and current mainline exempts restricted variants from the visibility rule entirely. That exemption is not in any shipping kernel yet: `v6.18`'s `mount_too_revealing()` goes straight to `!mnt_already_visible(...)` with no such branch. It measured on 6.18 both a plain procfs and `-o subset=pid` are refused under masking. It will also hide `/proc/cpuinfo`, `/proc/meminfo`, `/proc/stat` and `/proc/mounts`, which real test commands read.
+A procfs mounted `-o subset=pid` is a "restricted variant", and current mainline exempts restricted variants from the visibility rule fully. That exemption is not in any shipping kernel yet: `v6.18`'s `mount_too_revealing()` goes straight to `!mnt_already_visible(...)` with no such branch. It measured on 6.18 both a plain procfs and `-o subset=pid` are refused under masking.
 
 ## What the fallback keeps
 
@@ -36,9 +36,8 @@ A procfs mounted `-o subset=pid` is a "restricted variant", and current mainline
 | `/proc/sysrq-trigger`, `/proc/sys` writable | no | no |
 | `/proc/self/exe`, `/proc/self/fd`, bash `<(…)` | yes | yes |
 | hides the other processes | yes | **no** |
-| reads another process's `environ`, `mem`, `maps`, `cwd`, fd targets | no | no |
 
-The loss is concealment, in ONE direction: a command can see the other processes of the container dats runs in. It cannot be seen by them, and the container's `/proc` never contained the host's processes to begin with. Docker gave the container its own PID namespace long before bwrap ran.
+The loss is concealment, in ONE direction: a command can see the other processes of the container dats runs in. Them cannot see it, and the container's `/proc` never contained the host's processes to start with. Docker gave the container its own PID namespace long before bwrap ran.
 
 ## The host's process table is never in scope, and that is CHECKED
 
@@ -55,7 +54,7 @@ It fails closed. A `/proc` that cannot be read proves nothing about its scope. A
 
 `runner/sandbox_procgate_linux_test.go` drives both refusals. The second by re-execing under `unshare --pid --fork` with `--mount-proc` deliberately omitted — and `sandbox_maskedproc_linux_test.go` holds a process outside the namespace. It requires the sandbox not to see it.
 
-What "see" covers is only `cmdline`, `comm` and `status`. Everything gated on ptrace access stays denied, measured: `environ`, `mem`, `maps`, `stack`, `io` and `cwd` all return EPERM. `/proc/<pid>/fd` lists its numbers while every link reads back empty. `--unshare-user` is what does it — the command holds capabilities only in its own user namespace. The check wants them in the TARGET's. So a sibling's secrets are not reachable, which is the question this table exists to answer.
+Everything gated on ptrace access stays denied, measured. `/proc/<pid>/fd` lists its numbers while every link reads back empty. `--unshare-user` is what does it — the command holds capabilities only in its own user namespace. The check wants them in the TARGET's. So a sibling's secrets are not reachable, which is the question this table exists to answer.
 
 Signalling is refused by the PID namespace, separately: the pids it reads are the container's. They name nothing in the namespace it can signal into.
 

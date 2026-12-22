@@ -1,3 +1,5 @@
+// ssh_scope.go holds remoteScope.
+
 package runner
 
 // Per-test ssh targets; the file's own stays HOME.

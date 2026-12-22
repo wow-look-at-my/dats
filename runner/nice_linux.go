@@ -1,5 +1,7 @@
 //go:build linux
 
+// nice_linux.go holds startCommand.
+
 package runner
 
 import (

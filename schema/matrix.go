@@ -1,3 +1,5 @@
+// matrix.go holds MatrixVariable.
+
 package schema
 
 import (

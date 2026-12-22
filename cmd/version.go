@@ -1,3 +1,5 @@
+// version.go holds versionString.
+
 package cmd
 
 import (

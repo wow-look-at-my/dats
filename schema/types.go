@@ -1,3 +1,5 @@
+// types.go holds exitCodeNames.
+
 package schema
 
 import (

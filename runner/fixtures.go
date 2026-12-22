@@ -1,3 +1,5 @@
+// fixtures.go holds inputPlaceholderRe.
+
 package runner
 
 import (
