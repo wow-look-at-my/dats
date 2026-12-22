@@ -1,0 +1,3 @@
+<dats><test cmd="cat {inputs.input.txt}">
+		<input name="input.txt">Hello, world!</input>
+	</test></dats>

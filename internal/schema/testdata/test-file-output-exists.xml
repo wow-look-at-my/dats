@@ -1,0 +1,4 @@
+<dats><test cmd="echo hi">
+		<output name="result.txt" exists="true"><match>ELF</match><not-match>corrupted</not-match></output>
+		<output name="error.log" exists="false"/>
+	</test></dats>

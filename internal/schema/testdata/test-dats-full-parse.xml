@@ -1,0 +1,8 @@
+<dats>
+	<test desc="test one" cmd="echo hello" exit="0">
+		<stdout>
+			<match>hello</match>
+		</stdout>
+	</test>
+	<test desc="test two" cmd="exit 1" exit="EXIT_FAILURE"/>
+</dats>
