@@ -38,6 +38,8 @@ The macOS backend: `probeSeatbelt` (compiles+applies a real profile, since sandb
 
 The profile is LAST-MATCH-WINS and that order is the policy: `(allow default)` -> `(deny file-write*)` -> `(allow file-write* (subpath ...))`, plus `(deny network*)` when the file cut the network. Allow rules follow that deny, for a socket that is a file (`unix-socket`). A command with no network still listens on one and connects to one, as it does under bwrap. The writable device nodes a shell needs (/dev/null, /dev/fd, tty).
 
+macOS starts no setuid program in a sandbox. `ps` is one. The profile runs `/bin/ps` outside of it (`no-sandbox`). It only reads. No other program gets that rule.
+
 `seatbeltWritablePaths` resolves symlinks BEFORE writing subpath rules -- macOS matches the real path. Dats' temp dirs arrive via /tmp -> /private/tmp, so an unresolved rule matches nothing and every fixture write is denied.
 
 Unlike bwrap there is no PID namespace: files and network are confined. The process table is not.
