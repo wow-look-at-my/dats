@@ -1,5 +1,7 @@
 package runner
 
+import _ "embed"
+
 import (
 	"os"
 	"os/exec"
@@ -60,8 +62,8 @@ func TestNSPIDDepth(t *testing.T) {
 		status string
 		want   int
 	}{
-		{"own namespace's procfs", "Name:\tbash\nNSpid:\t3\nThreads:\t1\n", 1},
-		{"ancestor's procfs", "Name:\tbash\nNSpid:\t14494\t3\nThreads:\t1\n", 2},
+		{"own namespace's procfs", testNSPIDDepthYml, 1},
+		{"ancestor's procfs", testNSPIDDepthYml2, 2},
 		{"three deep", "NSpid:\t900\t12\t3\n", 3},
 		{"field absent", "Name:\tbash\nThreads:\t1\n", 0},
 		{"empty", "", 0},
@@ -73,3 +75,9 @@ func TestNSPIDDepth(t *testing.T) {
 		})
 	}
 }
+
+//go:embed testdata/test-nspid-depth.yml
+var testNSPIDDepthYml string
+
+//go:embed testdata/test-nspid-depth-2.yml
+var testNSPIDDepthYml2 string

@@ -36,11 +36,11 @@ dats version
 | Flag | Description |
 |------|-------------|
 | `-v, --verbose` | Show command details, durations, and full output on failure |
-| `-j, --jobs[=N]` | Run up to N test commands concurrently. **Without the flag, N is one per logical CPU**; `-j1` runs one command at a time. Attach the value — `-jN`, `-j=N`, or `--jobs=N`; a space-separated `-j N` does not bind (see [Parallel Execution](#parallel-execution--j)) |
+| `-j, --jobs[=N]` | Run up to N test commands concurrently. **Without the flag, N is one per logical CPU**; `-j1` runs one command at a time. |
 | `--report-junit <path>` | Write a JUnit XML report of the run to `<path>` (see [Report Files](#report-files)) |
 | `--report-json <path>` | Write a JSON report of the run to `<path>` (see [Report Files](#report-files)) |
 | `--update` | Rewrite snapshot golden files from actual output instead of failing, and prune stale ones (see [Updating Snapshots](#updating-snapshots---update)) |
-| `--sandbox <mode>` | Sandbox backend for test commands: `auto` (default — bwrap, then seatbelt, then docker), `bwrap`, `seatbelt`, `docker`, or `none` (see [Sandboxing](#sandboxing---sandbox)) |
+| `--sandbox <mode>` | Sandbox backend for test commands |
 | `--no-sandbox` | Run test commands directly on the host; same as `--sandbox=none`. Combining it with a different `--sandbox` value is an error |
 | `--sandbox-image <ref>` | Container image the docker backend runs commands in (default `debian:stable-slim`). Typing it pins the image for the whole run: it then outranks any file's `image:` |
 | `--ssh <[user@]host>` | Run every test command on another machine over ssh. Replaces the sandbox rather than nesting in one, and every file's header line says so (see [Remote Execution](#remote-execution---ssh)) |
@@ -117,7 +117,7 @@ $ dats docs
   masked-proc  Why a container refuses the sandbox a private /proc, and what the fallback keeps
 ```
 
-- A topic also answers to its aliases and to its file's spelling: `format`, `file-format`, `file-format.md`, and `docs/file-format.md` all print the same page.
+- A topic also answers to its aliases and to its file's spelling.
 - One topic prints the page bare, so `dats docs format > format.md` writes the file itself. Several topics (and `all`) print a `========== docs/<file>.md ==========` banner before each page.
 - `dats help <topic>` prints the same pages. An argument that names a command wins: `dats help test` is the subcommand's help, not a topic.
 - An unknown topic is an error (exit 1) that lists the topics, rather than a silently shorter answer.
@@ -137,8 +137,8 @@ Every command a file runs is sandboxed — test instances **and** the file-level
 | Host paths visible | the working directory (read-only) + the file's temp dir — **nothing else** | reads not restricted (see below) | the same set, bind-mounted |
 | Writable | the file's temp dir (fixtures, `{outputs.X}`, `{shared.X}`) + `--coverdir` | same | same, bind-mounted from the host |
 | Working directory | bind-mounted read-only, and `--chdir` into it | the host's, read-only | bind-mounted read-only, and `-w` into it |
-| Available tools | the host's OS tree (`/usr`, `/bin`, `/sbin`, `/lib*`, `/etc`, `/nix`, `/opt`), read-only | the host's | the image's only; host binaries and libraries are **not** there |
-| Environment | inherited as usual | inherited as usual | inherited too, minus the image-owned names (`PATH`, `HOME`, `TMPDIR`, `PWD`, …), plus `inputs.env` and `GOCOVERDIR` |
+| Available tools | the host's OS tree, read-only | the host's | the image's only; host binaries and libraries are **not** there |
+| Environment | inherited as usual | inherited as usual | inherited too, minus the image-owned names, plus `inputs.env` and `GOCOVERDIR` |
 | Processes | own PID namespace, dies with dats | not isolated — the profile governs files and network, not the process table | own container, killed when the command is |
 | `sandbox.image` | ignored | ignored | the image commands run in |
 | Overhead | ~5 ms per command | ~5 ms per command | ~350 ms per command |
@@ -175,7 +175,7 @@ The flag is the outer bound: a file can narrow what the CLI selected, not widen 
 - **Writes** are confined to the file's temp directory (plus `--coverdir`, whose data has to outlive the run). There is deliberately no way to declare more writable HOST paths: something to write is the temp directory — a real filesystem inside every backend. This is a command that genuinely needs the host is not a sandboxed command. As a result, it belongs to a `--no-sandbox` run. That includes a binary that rewrites itself on first run, such as an APE: copy it into the temp directory and run it. This is from there, or run the file unsandboxed. A command can change a copy of an *existing* host file. To pull the file into the temp directory, use `inputs.copy` or `shared.copy` (see [file-format.md](file-format.md#copy-fixtures-inputscopy-and-sharedcopy)). This is the read-write counterpart of the working directory's read-only bind mount, resolved and copied before the sandbox starts.
 - **Reads are confined under bwrap and docker**: a command sees the OS tool tree, the working directory, and the paths the file declared — not `$HOME`. This is not `/var`, not another checkout on the machine. bwrap used to bind `/` read-only. This made every suite a reader of the whole host and made the backends expose fully different filesystems.
 - **seatbelt (macOS) still does not restrict reads**: its profile denies writes only, so on a mac the host filesystem stays readable. That is a known gap, not the contract.
-- **The network is shared** unless a file sets `network: false`.
+- **The network is shared** unless a file sets `network: false`. A socket that is a file still works with the network cut, on every backend.
 - A command killed by a signal inside bwrap is reported as exit `128+N` rather than as a signal death. This is because bwrap exits that way on its child's behalf. Timeouts are unaffected — they kill through the sandbox and still report as timeouts.
 - **seatbelt confines files and network, not processes.** There is no PID namespace: a sandboxed command can still see the host's process table. It is the file-write and network boundary that is enforced.
 
@@ -191,7 +191,7 @@ dats --ssh build@box tests/
 
 ### What travels, and what does not
 
-- **Fixtures.** `inputs.files`, `inputs.copy`, `shared.files` and `shared.copy` are all built on this machine first, then copied over as a tar stream. As a result, a `copy` source still resolves against the `.dats` file's own directory and still keeps its permission bits.
+- **Fixtures.** As a result, a `copy` source still resolves against the `.dats` file's own directory and still keeps its permission bits.
 - **The environment.** An ssh session inherits none of the run's environment, so dats carries it explicitly. `inputs.env` and `inputs.stdin` behave as they do locally.
 - **Output files and snapshots.** Outputs come home before assertions run, and remote paths normalize to the same `{testdir}`/`{shareddir}`/`{tmproot}` tokens. As a result, a suite's goldens are byte-same whether it ran here or there.
 - **The working directory does NOT travel.** Every sandbox backend exposes the local working directory read-only so relative paths resolve as they do on the host. There is no such path on the target, so a command like `./scripts/thing.sh` passes locally and fails remotely with "No such file or directory". Pull what the command needs in with `inputs.copy` or `shared.copy` instead.
@@ -223,7 +223,7 @@ dats runs test commands concurrently by default — one per logical CPU. There i
 
 - **Flag absent** — one worker per logical CPU (the default).
 - Bare `-j` or `--jobs` — the same per-CPU count, stated explicitly.
-- `-jN`, `-j=N`, `--jobs=N` — exactly N workers. `-j1` runs one command at a time. Any N below 1, including an explicit `-j0`, is an error.
+- `-j1` runs one command at a time. Any N below 1, including an explicit `-j0`, is an error.
 - **The space-separated forms do not work**: with an optional flag value, `-j 4` and `--jobs 4` parse as bare `-j` (one worker per CPU) plus a positional argument `4`. The same trap as GNU make. Since `4` is not a `.dats` file, the run fails with `cannot access 4`. Attach the value instead.
 
 ### Scheduling
@@ -307,7 +307,7 @@ A run that fails — including a `.dats` file made temporarily unparseable mid-e
 ### Terminal UX
 
 - On a TTY, the screen is cleared before every run. A `----------------------------------------` line (except before the first) separats otherwise runs.
-- Every run starts with `# watch: run N at HH:MM:SS`, suffixed ` (initial)` on the first run or ` (changed: <up to 3 paths>, +K more)` afterwards, and ends with `# watch: waiting for changes (Ctrl-C to exit)`.
+- Every run starts with `# watch: run N at HH:MM:SS`, suffixed ` (initial)` on the first run or ` (changed: <up to a set limit paths>, +K more)` afterwards, and ends with `# watch: waiting for changes (Ctrl-C to exit)`.
 
 ### Exiting
 

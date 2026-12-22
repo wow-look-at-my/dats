@@ -2,7 +2,7 @@
 
 A Go CLI that runs tests defined in declarative YAML files (`.dats`). It natively executes commands, captures output, and verifies assertions without requiring external test frameworks.
 
-**Default sandboxes Test commands** (bubblewrap on Linux, `sandbox-exec` on macOS, falling back to docker). Writes are confined to the test's temp directory, and running on the host is an explicit opt-out that belongs to whoever runs. This is the file: `--no-sandbox`. A `.dats` file can narrow its own sandbox but never switch it off. See [docs/cli.md](docs/cli.md#sandboxing---sandbox).
+By default** (bubblewrap on Linux, Test commands are **sandboxed, `sandbox-exec` on macOS, falling back to docker). Writes are confined to the test's temp directory, and running on the host is an explicit opt-out that belongs to whoever runs. This is the file: `--no-sandbox`. A `.dats` file can narrow its own sandbox but never switch it off. See [docs/cli.md](docs/cli.md#sandboxing---sandbox).
 
 Go programs can skip the binary fully and link the runner: `dats.Run(ctx, dats.Options{...})` runs suites in-process, with the same behavior and output as the CLI. See [docs/library.md](docs/library.md).
 
@@ -85,7 +85,7 @@ dats docs format
 dats help format
 ```
 
-Both `test` and `syntax` accept any mix of `.dats` files and directories. Directory arguments and no-arg discovery recurse the tree, skipping hidden directories and hidden `.dats` files (leading `.`). Explicitly named files are always accepted. Absolute path deduplicates repeated arguments.
+Both `test` and `syntax` accept any mix of `.dats` files and directories. Directory arguments and no-arg discovery recurse the tree, skipping hidden directories and hidden `.dats` files (leading `.`). Explicitly named files are always accepted. By absolute path, repeated arguments are deduplicated.
 
 ### Subcommands
 
@@ -106,7 +106,7 @@ Both `test` and `syntax` accept any mix of `.dats` files and directories. Direct
 | `--report-junit <path>` | Global | Write a JUnit XML report of the run to `<path>` — also (especially) on failing runs; identical data in serial and `-j` runs. See [docs/reports.md](docs/reports.md) |
 | `--report-json <path>` | Global | Write a JSON report of the run to `<path>` (`format_version` 1, a stable consumption contract). See [docs/reports.md](docs/reports.md) |
 | `--update` | Global | Rewrite snapshot golden files (`outputs.snapshot`) from actual output instead of failing, pruning stale ones; every write/prune is listed. See [docs/cli.md](docs/cli.md#updating-snapshots---update) |
-| `--sandbox <mode>` | Global | Sandbox backend for test commands: `auto` (default — bwrap, then seatbelt, then docker), `bwrap`, `seatbelt`, `docker`, `none`. See [docs/cli.md](docs/cli.md#sandboxing---sandbox) |
+| `--sandbox <mode>` | Global | Sandbox backend for test commands. See [docs/cli.md](docs/cli.md#sandboxing---sandbox) |
 | `--no-sandbox` | Global | Run test commands directly on the host (same as `--sandbox=none`) |
 | `--sandbox-image <ref>` | Global | Image the docker backend runs commands in (default `debian:stable-slim`); typed, it pins the run and outranks a file's `image:` |
 | `--ssh <[user@]host>` | Global | Run every test command on another machine over ssh. Replaces the sandbox rather than nesting in one, and each file's header line says so. See [docs/cli.md](docs/cli.md#remote-execution---ssh) |
@@ -285,10 +285,10 @@ Setup and teardown are per-file barriers: parallel mode (`-j`) runs tests concur
 
 | Property | Required | Description |
 |----------|----------|-------------|
-| `cmd` | Yes | Command to run. Use `{inputs.X}`, `{outputs.X}`, and `{shared.X}` for file paths. A shell heredoc (`<<WORD`) is rejected at parse time — write the file and pull it in with `inputs.files`/`inputs.copy` or `shared.files`/`shared.copy` instead — and so is a herestring (`<<<`) — use `inputs.stdin` (or a pipe) instead |
+| `cmd` | Yes | Command to run. A shell heredoc (`<<WORD`) is rejected at parse time — write the file and pull it in with `inputs.files`/`inputs.copy` or `shared.files`/`shared.copy` instead — and so is a herestring (`<<<`) — use `inputs.stdin` (or a pipe) instead |
 | `desc` | No | Description for the test (used in output) |
 | `exit` | No | Expected exit code (default: 0). Int 0-255 (bare or quoted, e.g. `"3"`) or `EXIT_SUCCESS`/`EXIT_FAILURE`; floats are rejected at parse time |
-| `timeout` | No | Per-test timeout: integer seconds (bare or quoted, e.g. `"5"`) or a Go duration string (e.g. `500ms`, `2s`, `1m30s`). 0/omitted = no timeout; floats are rejected (write `1.5s`, not `1.5`) |
+| `timeout` | No | Per-test timeout: integer seconds (bare or quoted, e.g. `"5"`) or a Go duration string. 0/omitted = no timeout; floats are rejected (write `1.5s`, not `1.5`) |
 | `matrix` | No | Map of variable name → list of scalar values; expands the test into one instance per combination (cartesian product, declaration order, last variable varies fastest). Reference values as `{matrix.X}` in desc, cmd, stdin, file contents, env values, and output patterns; every instance always runs and reports as `desc [k=v, ...]` |
 | `inputs.stdin` | No | Content piped to command's stdin |
 | `inputs.files` | No | Map of filename → content (creates fixture files) |
@@ -303,11 +303,11 @@ Setup and teardown are per-file barriers: parallel mode (`-j`) runs tests concur
 | `outputs.snapshot` | No | Golden-file assertion: `true` (snapshot stdout) or `{stdout: bool, stderr: bool}` (at least one true). Output must byte-match `<file>.snapshots/NNN-<slug>.<stream>.golden` after temp paths normalize to `{testdir}`/`{shareddir}`/`{tmproot}`; `dats --update` (re)writes goldens and prunes stale ones |
 | `outputs.json_output` | No | Expected JSON value of the whole stdout (deep equality) |
 
-File names under `inputs.files`, `inputs.copy`, `outputs.files`, and `outputs.!files` must be relative paths that stay inside the test directory (no `..` or absolute paths. Rejected at parse time, so `dats syntax` catches it). Nested names like `sub/file.txt` are allowed. A name may appear under `files` or `copy`, not both.
+Rejected at parse time, so `dats syntax` catches it). Nested names like `sub/file.txt` are allowed. A name may appear under `files` or `copy`, not both.
 
 ### Pulling files into the sandbox
 
-`inputs.files`/`shared.files` author a fixture's content inline as YAML text. `inputs.copy`/`shared.copy` instead copy an *existing* host file in, writable — the read-write counterpart of the sandbox's read-only bind mount of the working directory. Heredocs (`<<WORD`) and herestrings (`<<<`) are both rejected at parse time in `cmd`, `setup`, and `teardown`. A heredoc embeds a file inline instead of using the mechanisms above. A herestring redirects stdin from the end of the line instead of the normal left-to-right flow (`inputs.stdin`, or a pipe). See [docs/file-format.md](docs/file-format.md#copy-fixtures-inputscopy-and-sharedcopy) for the full reference.
+`inputs.files`/`shared.files` author a fixture's content inline as YAML text. `inputs.copy`/`shared.copy` instead copy an *existing* host file in, writable — the read-write counterpart of the sandbox's read-only bind mount of the working directory. Heredocs (`<<WORD`) and herestrings (`<<<`) are both rejected at parse time. A heredoc embeds a file inline instead of using the mechanisms above. A herestring redirects stdin from the end of the line instead of the normal left-to-right flow (`inputs.stdin`, or a pipe). See [docs/file-format.md](docs/file-format.md#copy-fixtures-inputscopy-and-sharedcopy) for the full reference.
 
 ### Output Assertions
 
@@ -329,7 +329,6 @@ File names under `inputs.files`, `inputs.copy`, `outputs.files`, and `outputs.!f
 
 ### Placeholder System
 
-Commands, `inputs.files` contents, and `inputs.env` values use `{inputs.X}`, `{outputs.X}`, and `{shared.X}`, which expand to absolute paths in a temp directory:
 - `{inputs.foo.txt}` → `/tmp/dats-xxx/test-N/inputs/foo.txt` (X must be declared under `inputs.files`. Otherwise left as-is)
 - `{outputs.result.txt}` → `/tmp/dats-xxx/test-N/outputs/result.txt` (no `files` check required, as long as X is a local relative path. Non-local names like `../x` or `/abs` are left as-is)
 - `{shared.config.json}` → `/tmp/dats-xxx/shared/config.json` (file-wide, same locality rule as `{outputs.X}`)

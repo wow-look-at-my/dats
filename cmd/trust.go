@@ -1,3 +1,5 @@
+// trust.go holds approveSSHTarget.
+
 package cmd
 
 // The trust command: manage which .dats files may run their commands on which ssh target.

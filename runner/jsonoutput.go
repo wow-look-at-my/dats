@@ -1,3 +1,5 @@
+// jsonoutput.go holds AssertJSONOutput.
+
 package runner
 
 import (

@@ -602,6 +602,19 @@ func TestSeatbeltProfileNetworkOff(t *testing.T) {
 	assert.Less(t, strings.Index(profile, "(allow default)"), strings.Index(profile, "(deny network*)"))
 }
 
+func TestSeatbeltProfileNetworkOffLeavesSocketFiles(t *testing.T) {
+	profile := seatbeltProfile([]string{"/tmp/dats-1"}, false)
+	deny := strings.Index(profile, "(deny network*)")
+	bind := strings.Index(profile, "(allow network-bind network-inbound (local unix-socket))")
+	connect := strings.Index(profile, "(allow network-outbound (remote unix-socket))")
+	require.GreaterOrEqual(t, bind, 0, "a server can listen on a socket file")
+	require.GreaterOrEqual(t, connect, 0, "a client can connect to a socket file")
+	assert.Less(t, deny, bind, "the last match wins, so the allow rules follow the deny")
+	assert.Less(t, deny, connect)
+
+	assert.NotContains(t, seatbeltProfile([]string{"/tmp/dats-1"}, true), "unix-socket", "a profile with the network needs no rule for it")
+}
+
 func TestSeatbeltProfileEscapesPaths(t *testing.T) {
 	profile := seatbeltProfile([]string{`/tmp/we"ird\path`}, true)
 	assert.Contains(t, profile, `(subpath "/tmp/we\"ird\\path")`)

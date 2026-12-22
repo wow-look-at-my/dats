@@ -1,3 +1,5 @@
+// root.go holds Execute.
+
 package cmd
 
 import (

@@ -1,3 +1,5 @@
+// assert.go holds AssertContains.
+
 package runner
 
 import (

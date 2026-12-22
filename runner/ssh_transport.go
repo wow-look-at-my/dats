@@ -1,3 +1,5 @@
+// ssh_transport.go holds sshProbePayload.
+
 package runner
 
 import (

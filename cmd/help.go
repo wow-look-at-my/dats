@@ -1,3 +1,5 @@
+// help.go holds helpCmd.
+
 package cmd
 
 import (

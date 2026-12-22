@@ -103,4 +103,4 @@ if err := res.WriteJSON(f); err != nil { ... }
 
 ## Lower-level packages
 
-`runner`, `schema`, and `report` are public too and can be used directly: the `runner.Runner` type, `schema.ParseFile`, `report.WriteJUnit`. They are the guts, not the front door — a direct `runner.Runner` has a nil `Sandbox` (the raw runner does not sandbox anything by itself. The safe default lives in `Run`), no file discovery, and no totals. Reach for them when you builds something dats itself does not do. Use `Run` for everything else.
+They are the guts, not the front door — a direct `runner.Runner` has a nil `Sandbox` (the raw runner does not sandbox anything by itself. The safe default lives in `Run`), no file discovery, and no totals. Reach for them when you build something dats itself does not do. Use `Run` for everything else.

@@ -1,5 +1,7 @@
 //go:build unix && !linux
 
+// nice_unix.go holds startCommand.
+
 package runner
 
 import (

@@ -1,0 +1,3 @@
+<dats><test cmd="echo hi">
+		<output name="result.txt"><match>hello</match></output>
+	</test></dats>

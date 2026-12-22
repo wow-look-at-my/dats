@@ -1,5 +1,7 @@
 package schema
 
+import _ "embed"
+
 import (
 	"encoding/xml"
 	"testing"
@@ -95,10 +97,7 @@ func TestStreamCheck_NotMatch(t *testing.T) {
 }
 
 func TestFileOutput_Exists(t *testing.T) {
-	input := `<dats><test cmd="echo hi">
-		<output name="result.txt" exists="true"><match>ELF</match><not-match>corrupted</not-match></output>
-		<output name="error.log" exists="false"/>
-	</test></dats>`
+	input := testFileOutput_ExistsXml
 	var tf Dats
 	require.NoError(t, xml.Unmarshal([]byte(input), &tf))
 
@@ -117,9 +116,7 @@ func TestFileOutput_Exists(t *testing.T) {
 }
 
 func TestInputFile(t *testing.T) {
-	input := `<dats><test cmd="cat {inputs.input.txt}">
-		<input name="input.txt">Hello, world!</input>
-	</test></dats>`
+	input := testInputFileXml
 	var tf Dats
 	require.NoError(t, xml.Unmarshal([]byte(input), &tf))
 	require.Len(t, tf.Test[0].Input, 1)
@@ -128,14 +125,7 @@ func TestInputFile(t *testing.T) {
 }
 
 func TestDats_FullParse(t *testing.T) {
-	input := `<dats>
-	<test desc="test one" cmd="echo hello" exit="0">
-		<stdout>
-			<match>hello</match>
-		</stdout>
-	</test>
-	<test desc="test two" cmd="exit 1" exit="EXIT_FAILURE"/>
-</dats>`
+	input := testDats_FullParseXml
 	var tf Dats
 	require.NoError(t, xml.Unmarshal([]byte(input), &tf))
 
@@ -149,9 +139,7 @@ func TestDats_FullParse(t *testing.T) {
 }
 
 func TestExistsAttr_NotSet(t *testing.T) {
-	input := `<dats><test cmd="echo hi">
-		<output name="result.txt"><match>hello</match></output>
-	</test></dats>`
+	input := testExistsAttr_NotSetXml
 	var tf Dats
 	require.NoError(t, xml.Unmarshal([]byte(input), &tf))
 	require.Len(t, tf.Test[0].Output, 1)
@@ -172,3 +160,15 @@ func TestExistsAttr_InvalidValue(t *testing.T) {
 	err := xml.Unmarshal([]byte(input), &tf)
 	assert.Error(t, err, "exists=%q should be rejected", "maybe")
 }
+
+//go:embed testdata/test-file-output-exists.xml
+var testFileOutput_ExistsXml string
+
+//go:embed testdata/test-input-file.xml
+var testInputFileXml string
+
+//go:embed testdata/test-dats-full-parse.xml
+var testDats_FullParseXml string
+
+//go:embed testdata/test-exists-attr-not-set.xml
+var testExistsAttr_NotSetXml string

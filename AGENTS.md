@@ -45,7 +45,7 @@ go test -cover ./...
 
 ## Architecture
 
-[docs/architecture-2.md](docs/architecture-2.md) holds this section.
+[docs/architecture-3.md](docs/architecture-3.md) holds this section.
 
 ## DATS File Format
 
@@ -64,7 +64,7 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs on push, with a job pe
 - `every-host` - one matrix job over ubuntu/macos/windows, not a bespoke NT job: each leg runs THIS commit's APE (the `test` job's `go-build-test.broot` hand-off) over `examples/example.dats` with `--no-sandbox`. This is under the same script. The NT leg is what catches a missed call site in `runner/hostpath.go`'s backslash conversion, which unit tests can only reach by forcing `hostGOOS`. The posix legs are what make a red NT leg a DIFFERENCE between hosts rather than an unverified claim about one. `fail-fast: false`, because which hosts disagree is the finding
 - `self-hosted-sandbox` - the CONSUMER path: this repo's own `action.yml` on the org's dind pool, running the PUBLISHED binary a caller will get. Privileged. As a result, it says nothing about the unprivileged case
 - `action-every-host` - the action itself on ubuntu/macos/windows. The NT leg is the one that proves the WSL backend. Windows hosts no backend of its own, so `install-wsl-backend.sh` puts bubblewrap in a WSL distribution. The APE runs its Linux payload in there rather than anything relaxing -- docs/action.md. The published binary is a fat APE, so HOW it starts differs per host, and a raw spawn works only on Linux: Darwin answers `ENOEXEC`. NT finds an executable by extension. `every-host` cannot catch that -- it starts the binary from bash, which hides both. `fail-fast: false`, because which hosts disagree is the finding
-- `native-backends` - `examples/sandbox.dats` under bwrap (ubuntu) and seatbelt (macos), on THIS commit's binary, with the backend installed by the same `.github/scripts/install-sandbox-backend.sh` a consumer gets. It exists because the backends can disagree about what a command may do -- scratch space was the first case. This is because no other job can catch that: `action-every-host` downloads the PUBLISHED binary. As a result, a runner-side sandbox fix is unprovable there until it has already merged, and `every-host` runs this commit's binary with `--no-sandbox`. NT is absent on purpose: its backend IS bwrap, inside WSL, so the ubuntu leg exercises the same one
+- `native-backends` - `examples/sandbox.dats` and `testdata/sandbox/*.dats` under bwrap (ubuntu) and seatbelt (macos), on THIS commit's binary, with the backend installed by the same `.github/scripts/install-sandbox-backend.sh` a consumer gets. It exists because the backends can disagree about what a command may do -- scratch space was the first case. This is because no other job can catch that: `action-every-host` downloads the PUBLISHED binary. As a result, a runner-side sandbox fix is unprovable there until it has already merged, and `every-host` runs this commit's binary with `--no-sandbox`. NT is absent on purpose: its backend IS bwrap, inside WSL, so the ubuntu leg exercises the same one
 - `sandbox-unprivileged-masked` - the sandbox itself, in a container this job BUILDS: unprivileged, `/proc` masked by docker, running the built of the binary THIS commit (the `test` job's `go-build-test.broot` hand-off). It deliberately does not borrow the org's slim fleet. That repo froze a merge gate that depends on another repo's deployed state can, and was. dats proves the mechanism. Webhooks' gha-runner smoke test proves the image
 
 ## Consuming dats from another repo's CI
@@ -208,8 +208,8 @@ The in-progress XML migration (`internal/schema`/`internal/runner`, not yet wire
 |---------|-------------|
 | `<stdin>` | Content piped to command's stdin |
 | `<input name="X">` | Fixture file created before running cmd |
-| `<stdout>` | Stdout assertions (`<match>`, `<not-match>`, `<line>`) |
-| `<stderr>` | Stderr assertions (`<match>`, `<not-match>`, `<line>`) |
+| `<stdout>` | Stdout assertions |
+| `<stderr>` | Stderr assertions |
 | `<output name="X">` | Output file validation with optional `exists` attr |
 
 ## CI/CD

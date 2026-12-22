@@ -1,3 +1,5 @@
+// types.go holds UnmarshalXMLAttr.
+
 package schema
 
 import (

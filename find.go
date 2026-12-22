@@ -1,3 +1,5 @@
+// find.go holds findDatsFiles.
+
 package dats
 
 import (

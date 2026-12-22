@@ -1,3 +1,5 @@
+// docs.go holds DocPage.
+
 package dats
 
 import (

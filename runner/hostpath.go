@@ -1,3 +1,5 @@
+// hostpath.go holds hostGOOS.
+
 package runner
 
 import "strings"

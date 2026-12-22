@@ -1,5 +1,7 @@
 //go:build windows
 
+// exec_windows.go holds setProcAttrs.
+
 package runner
 
 import (

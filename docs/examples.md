@@ -239,7 +239,7 @@ tests:
 
 ## Sandboxing
 
-Default sandboxes Test commands, and ordinary tests need no changes for it. Fixtures, `{outputs.X}` and `{shared.X}` all live in the sandbox's writable temp directory.
+By default, Test commands are sandboxed, and ordinary tests need no changes for it. Fixtures, `{outputs.X}` and `{shared.X}` all live in the sandbox's writable temp directory.
 
 ### Narrowing the sandbox for one file
 

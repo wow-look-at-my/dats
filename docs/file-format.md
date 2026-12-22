@@ -2,8 +2,6 @@
 
 ## Root Structure
 
-A `.dats` file contains a `tests` array, optionally preceded by the file-level `shared`, `setup`, `teardown`, `sandbox`, and `ssh` keys:
-
 ```yaml
 shared:      # optional file-level fixture files
 setup:       # optional command(s) run once before the tests
@@ -23,7 +21,7 @@ A file must contain exactly one YAML document. A second `---` document is a pars
 
 - **Indentation is tabs only.** Spaces are rejected as leading indentation (`spaces cannot be used for indentation; indent with tabs`). Spaces are only valid to ALIGN past a tab, e.g. a sequence item's own mapping keys continuing past its `- ` marker. The [yaml-fixed CLI](https://github.com/wow-look-at-my/yaml-fixed)'s `yaml migrate <file>` command reindents an existing space-indented file (it does not preserve comments).
 - **No anchors or aliases.** `&name`/`*name` are not a YAML feature here — they parse as literal scalar text, not a reference. Duplicate a value instead of anchoring it.
-- **No tags, so `!` is an ordinary character.** The negated keys are written bare — `!stdout:`, `!stderr:`, `!files:` — and mean exactly what a general-purpose YAML parser will needed `"!stdout":` for. The quoted spelling still parses to the same key, so older files keep working.
+- **No tags, so `!` is an ordinary character.** The quoted spelling still parses to the same key, so older files keep working.
 - **Scalars reformat to their canonical spelling**, not the source text: a float like `1.50` round-trips as `1.5`, and `1e3` as `1000`. This affects `{matrix.X}` values (see [Matrix (Parameterized) Tests](#matrix-parameterized-tests)) and any float embedded in an error message.
 
 ## File-Level Setup, Teardown, and Shared Fixtures
@@ -46,7 +44,7 @@ tests:
 	- cmd: cat {shared.generated.txt}
 ```
 
-`setup` and `teardown` each accept either a single entry or a sequence of entries. An entry is either a bare command string, or a mapping with `cmd` plus optional `env`, `stdin_file`, and `timeout`:
+`setup` and `teardown` each accept either a single entry or a sequence of entries.
 
 ```yaml
 setup:
@@ -112,7 +110,6 @@ The block is validated strictly: unknown or duplicate keys, a non-boolean `netwo
 
 ### What a sandboxed file can rely on
 
-- Fixtures, `{inputs.X}`, `{outputs.X}`, `{shared.X}`, `inputs.env`, `inputs.stdin`, output files and snapshots all work unchanged — the file's temp directory is writable inside the sandbox.
 - Writes anywhere else fail (bwrap, seatbelt) or vanish with the container (docker). A test with something to write puts it in the temp directory (`{outputs.X}`, `{shared.X}`, or its own `mktemp -d` under the private /tmp).
 - Under bwrap and docker a host path outside the working directory is not READABLE either: those backends expose the same confined set. Commands that have to reach the rest of the machine need a `--no-sandbox` run — a decision whoever runs them makes. This is rather than a list of paths in the file that quietly adds up to the same thing.
 - Under the docker backend the command runs inside the image, so the tools available are the image's, not the host's, and only `inputs.env` values. `GOCOVERDIR` are carried in.
@@ -142,7 +139,7 @@ The approval is keyed on the file's PATH, not its contents. A suite under develo
 
 `ssh: false` is a parse error, and the direction surprises people: running remotely is not a protection the file is waiving. The operator's own machine is the MORE privileged place, so a file saying "run this one here" is reaching for something it was never given. The same harm `sandbox: false` prevents, arriving through a different door. For `sandbox` a file may only **narrow**. For `ssh` a file may only **propose**.
 
-There is deliberately no `port`, `identity`, or `options` key. Connection policy is spent from the reader's own credentials, so it belongs in their `~/.ssh/config`, where they can see it. A non-default port is a `Host` alias away.
+Connection policy is spent from the reader's own credentials, so it belongs in their `~/.ssh/config`, where they can see it. A non-default port is a `Host` alias away.
 
 A remote run has **no sandbox** — the remote shell is the boundary. The working directory does not travel, so a command using a relative path outside its fixtures fails there. See [cli.md](cli.md#remote-execution---ssh) for both, and for what does travel.
 
@@ -217,8 +214,6 @@ tests:
 `shared.copy` runs at file scope, before any matrix instance exists, so `{matrix.X}` there is rejected the same way it is in `shared.files` (`shared copy "X": {matrix.x} is not available outside tests`).
 
 ### Why not a heredoc or herestring?
-
-A shell heredoc (`<<WORD`, `<<-WORD`, `<<~WORD`) or herestring (`<<<`) in `cmd`, `setup`, or `teardown` is rejected at parse time, each with its own error naming why:
 
 ```
 test 1: cmd: must not use a shell heredoc (<<WORD) -- write the file and pull it in with inputs.files/inputs.copy or shared.files/shared.copy instead
@@ -321,18 +316,12 @@ Variable names must match `^[A-Za-z_][A-Za-z0-9_]*$`. Each variable lists at lea
 
 ### Substitution Scope
 
-`{matrix.X}` substitutes into exactly these strings of the declaring test:
-
-- `desc`
-- `cmd`
-- `inputs.stdin`
 - `inputs.files` **contents** (values)
 - `inputs.copy` **sources** (values) — so a copy source can vary per matrix instance
 - `inputs.env` **values**
-- every output pattern string: `stdout`, `stderr`, `!stdout`, `!stderr` in both the list and line-map forms, and `files`/`!files` `match`/`notMatch` entries
 - every **string** scalar inside `json_output` — keys and values (non-string scalars like numbers and booleans are untouched, so substitution cannot change a value's JSON type)
 
-NOT substituted (always literal): fixture file **names** (the keys under `inputs.files`, `inputs.copy`, `outputs.files`, `outputs.!files`), env var **names**, `exit`, `timeout`, and the `matrix` block itself. A file name containing `{matrix.x}` is not a reference — it is a (strange) literal file name.
+A file name containing `{matrix.x}` is not a reference — it is a (strange) literal file name.
 
 ### Layering with `{inputs.X}`/`{outputs.X}`/`{shared.X}`
 
@@ -375,14 +364,14 @@ The reference check scans exactly the substitution scope above: every `{matrix.X
 
 ## Backwards Compatibility
 
-Files that use none of the new keys (`shared`, `setup`, `teardown`, `matrix`) parse and behave identically, with one caveat. This is literal text shaped like the new placeholder namespaces changes meaning.
+Files that use none of the new keys parse and behave identically, with one caveat. This is literal text shaped like the new placeholder namespaces changes meaning.
 
-- `{shared.<name>}` with a local relative `<name>` previously passed through as literal text. It now expands to a path under the file's `shared/` directory wherever placeholders expand (`cmd`, `inputs.files` contents, `inputs.env` values).
+- `{shared.<name>}` with a local relative `<name>` previously passed through as literal text. It now expands to a path under the file's `shared/` directory wherever placeholders expand.
 - `{matrix.<name>}` anywhere in the matrix substitution scope is now validated: in a test without a `matrix` block it is a parse error (`test N: {matrix.<name>} is used but the test declares no matrix`). Such a file previously ran with the text kept literal.
 
 Text that only *resembles* a placeholder without being one — a non-local name like `{shared.../x}`, an empty reference in a namespace that never validates. This is (`{shared.}`), or any other brace construct — still passes through verbatim.
 
-A `cmd`, `setup`, or `teardown` string containing a shell heredoc (`<<WORD`) or herestring (`<<<`) now fails to parse (see [Copy Fixtures](#copy-fixtures-inputscopy-and-sharedcopy)). This is the one genuinely backwards-incompatible change here, since such a file previously ran either as ordinary shell. Rewrite a heredoc with `inputs.files`/`inputs.copy` or `shared.files`/`shared.copy`, and a herestring with `inputs.stdin` or a pipe.
+This is the one genuinely backwards-incompatible change here, since such a file previously ran either as ordinary shell. Rewrite a heredoc with `inputs.files`/`inputs.copy` or `shared.files`/`shared.copy`, and a herestring with `inputs.stdin` or a pipe.
 
 Sandboxing changes runtime behavior rather than parsing. It applies to files that declare nothing: commands that used to write anywhere on the host now write only inside their temp directory. A machine with neither backend installed fails the run instead of executing it. Existing files keep passing as long as their commands stay inside `{outputs.X}` /`{shared.X}` (the whole point of those placeholders). Commands that legitimately need the host need a run that opted out with `--no-sandbox`. A file cannot opt itself out.
 
@@ -771,7 +760,7 @@ Comparison is **byte-exact after normalization**: before comparing (or writing),
 | the file's shared directory (`/tmp/dats-xxxxxx/shared`) | `{shareddir}` |
 | the per-run temp root (`/tmp/dats-xxxxxx`) | `{tmproot}` |
 
-— so a command that prints an `{inputs.X}` path produces a golden containing `{testdir}/inputs/X`, reproducible across runs and machines. Everything else is compared byte for byte: **trailing newlines are significant** (the common echo-vs-printf slip is called out specially as `output differs only by a trailing newline`). Known limitation: output that *literally* contains `{testdir}`, `{shareddir}`, or `{tmproot}` is indistinguishable from a normalized path in the golden.
+— so a command that prints an `{inputs.X}` path produces a golden containing `{testdir}/inputs/X`, reproducible across runs and machines. Everything else is compared byte for byte: **trailing newlines are significant** (the common echo-vs-printf slip is called out specially as `output differs only by a trailing newline`).
 
 Without `--update`, a missing golden is a failure:
 
