@@ -551,6 +551,14 @@ func TestSeatbeltArgv(t *testing.T) {
 	assert.Equal(t, []string{"bash", "-c", "echo hi"}, argv[3:])
 }
 
+func TestSeatbeltLetsPsRunAndNoOtherSetuidProgram(t *testing.T) {
+	for _, network := range []bool{true, false} {
+		profile := seatbeltProfile([]string{"/tmp/dats-1"}, network)
+		assert.Contains(t, profile, `(allow process-exec (literal "/bin/ps") (with no-sandbox))`)
+		assert.Equal(t, 1, strings.Count(profile, "no-sandbox"), "one program leaves the sandbox")
+	}
+}
+
 func TestSeatbeltArgvPointsTmpdirInsideTheWritableSet(t *testing.T) {
 	plan := &sandboxPlan{backend: SandboxSeatbelt, network: true, work: "/tmp/dats-1", tmp: "/tmp/dats-1/" + sandboxTmpDirName}
 	argv := plan.seatbeltArgv("echo hi")

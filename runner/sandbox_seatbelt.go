@@ -86,6 +86,8 @@ func (p *sandboxPlan) seatbeltWritablePaths() []string {
 func seatbeltProfile(writable []string, network bool) string {
 	var b strings.Builder
 	b.WriteString("(version 1)\n(allow default)\n(deny file-write*)\n")
+	// macOS starts no setuid program in a sandbox, and ps is one. It only reads, so it runs outside.
+	b.WriteString("(allow process-exec (literal \"/bin/ps\") (with no-sandbox))\n")
 	if !network {
 		b.WriteString("(deny network*)\n")
 		// A socket that is a file is not the network: bwrap leaves it to a command with no network, and so does this.
