@@ -109,6 +109,12 @@ var docPages = []DocPage{
 		Summary: "The same core flow and package map, as master carried it before the XML migration",
 		File:    "docs/architecture-2.md",
 	},
+	{
+		Name:    "architecture-3",
+		Aliases: []string{"architecture-agents"},
+		Summary: "The architecture section AGENTS.md links to: the core flow and package map, as merged from master",
+		File:    "docs/architecture-3.md",
+	},
 }
 
 // Docs returns every embedded documentation page, in topic-list order.
